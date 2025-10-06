@@ -1,0 +1,18 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.0
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: pytest-quick
+        name: pytest-quick
+        entry: pytest
+        language: system
+        pass_filenames: false
+        # Run fast tests only - exclude slow cluster tests
+        args: [--ignore=tests/test_cluster_utils.py, -q]
+        types: [python]

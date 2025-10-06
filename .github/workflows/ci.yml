@@ -1,0 +1,62 @@
+name: CI
+
+env:
+  COLUMNS: 120
+
+on:
+  push:
+    branches: [ main, master, hwip ]
+    paths:
+      - 'radssh/**'
+      - 'tests/**'
+      - 'pyproject.toml'
+      - 'setup.py'
+      - '.github/workflows/ci.yml'
+      - '.pre-commit-config.yaml'
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'radssh/**'
+      - 'tests/**'
+      - 'pyproject.toml'
+      - 'setup.py'
+      - '.github/workflows/ci.yml'
+      - '.pre-commit-config.yaml'
+
+jobs:
+  test:
+    name: Test Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+          cache-dependency-path: 'pyproject.toml'
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install build
+          pip install -e .[dev] || pip install -e .
+          pip install ruff pytest pytest-sugar
+      
+      - name: Lint with ruff
+        run: |
+          ruff check .
+      
+      - name: Format check with ruff
+        run: |
+          ruff format --check .
+      
+      - name: Run tests
+        run: |
+          pytest -q
